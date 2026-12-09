@@ -1,0 +1,47 @@
+# Student Management System API
+
+Beginner-friendly REST backend using Node.js, Express, and MongoDB. It supports student registration/login, JWT authentication, student/admin roles, student CRUD, request logging, input validation, and centralized errors.
+
+## Run locally
+
+1. Install Node.js 18 or newer and run `npm install`.
+2. Copy `.env.example` to `.env`; set `JWT_SECRET` to a long random value and set `MONGODB_URI` to your MongoDB connection string.
+3. Start MongoDB, then run `npm run dev` (or `npm start`). The API listens on port 5000 by default.
+4. Check `GET http://localhost:5000/api/health`.
+
+## Run the React frontend
+
+In a second terminal, run `cd frontend`, then `npm install`, then `npm run dev`. Open the local URL printed by Vite (usually `http://localhost:5173`). The frontend uses the API at `http://localhost:5000/api` by default; set `VITE_API_URL` in `frontend/.env` if your backend has a different URL. Start the backend separately and keep it running. Sign in with an existing account or register; new accounts have student access. Admin controls appear after signing in with an account whose database role is `admin`.
+
+## API routes
+
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Public | Create student account; body: `{ "name", "email", "password" }` |
+| POST | `/api/auth/login` | Public | Login; returns JWT |
+| GET | `/api/auth/profile` | Authenticated | Current account |
+| GET | `/api/students` | Authenticated | Admin sees all records; student sees their own matching email record(s) |
+| GET | `/api/students/:id` | Authenticated | Read record; students can read only their own |
+| POST | `/api/students` | Admin | Create; body: `{ "name", "email", "course", "semester" }` |
+| PUT | `/api/students/:id` | Admin | Replace editable student fields |
+| DELETE | `/api/students/:id` | Admin | Delete student |
+
+Send `Authorization: Bearer <token>` for protected routes. Public registration cannot assign the admin role. To create an admin for a local class project, register normally and change that user's `role` to `admin` in the trusted MongoDB database; never expose a public role-escalation endpoint.
+
+## Middleware order
+
+`helmet` security headers, CORS, Express built-in `express.json()` and `express.urlencoded()` body parsers, Morgan request logging, auth rate limiting, route handlers, not-found handler, and final error handler. Route-level middleware verifies JWTs, checks roles, and validates student input. Express also provides `express.static()` for serving public files if a frontend is later added.
+
+## Postman smoke checks
+
+1. `POST /api/auth/register` with valid fields returns 201 and a token.
+2. `POST /api/auth/login` with the same credentials returns 200 and a token.
+3. `GET /api/students` without a bearer token returns 401.
+4. `POST /api/students` with a student token returns 403.
+5. `GET /api/auth/profile` with a valid token returns the current user's safe profile.
+
+Promote a test user to admin in MongoDB, then verify admin student create/list/update/delete routes in Postman. Responses are JSON; common errors use 400, 401, 403, 404, and 409 status codes.
+
+## Suggested frontend integration
+
+The `frontend/` directory is the React app. Set `CLIENT_ORIGIN` to its URL, and send the login token as a bearer header. Keep the token handling appropriate for your deployment; for production, review secure cookie based sessions, HTTPS, and a managed secrets store.
