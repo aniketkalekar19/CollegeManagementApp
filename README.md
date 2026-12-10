@@ -13,6 +13,17 @@ Beginner-friendly REST backend using Node.js, Express, and MongoDB. It supports 
 
 In a second terminal, run `cd frontend`, then `npm install`, then `npm run dev`. Open the local URL printed by Vite (usually `http://localhost:5173`). The frontend uses the API at `http://localhost:5000/api` by default; set `VITE_API_URL` in `frontend/.env` if your backend has a different URL. Start the backend separately and keep it running. Sign in with an existing account or register; new accounts have student access. Admin controls appear after signing in with an account whose database role is `admin`.
 
+## Deploy the full app as one service
+
+The simplest deployment serves the built React app and Express API from the same Node service, so the frontend calls the relative `/api` path and needs no production API URL.
+
+1. Push this repository to GitHub.
+2. Create a **Node Web Service** from the repository on your host (for example, Render). Use the repository root as the service root, `npm install` as the build command, `npm start` as the start command, and set `NODE_ENV=production`.
+3. Add `MONGODB_URI` using a MongoDB Atlas connection string and add a long random `JWT_SECRET`. Do not commit `.env`.
+4. Deploy. The service's public URL serves the frontend, while `/api/health` checks the API.
+
+The API allows the local Vite origin by default. If hosting the frontend separately, set `VITE_API_URL` to the backend URL ending in `/api` in the frontend host's **build environment**, and set backend `CLIENT_ORIGIN` to the exact frontend origin. Redeploy both services after changing these variables. Multiple comma-separated frontend origins are supported by `CLIENT_ORIGIN`.
+
 ## API routes
 
 | Method | Path | Access | Purpose |
