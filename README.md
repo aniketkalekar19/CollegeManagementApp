@@ -1,12 +1,12 @@
 # Student Management System API
 
-Beginner-friendly REST backend using Node.js, Express, and MongoDB. It supports student registration/login, JWT authentication, student/admin roles, student CRUD, request logging, input validation, and centralized errors.
+Beginner-friendly REST backend using Node.js, Express, and Supabase Postgres. It supports student registration/login, JWT authentication, student/admin roles, student CRUD, request logging, input validation, and centralized errors.
 
 ## Run locally
 
 1. Install Node.js 18 or newer and run `npm install`.
-2. Copy `.env.example` to `.env`; set `JWT_SECRET` to a long random value and set `MONGODB_URI` to your MongoDB connection string.
-3. Start MongoDB, then run `npm run dev` (or `npm start`). The API listens on port 5000 by default.
+2. Copy `.env.example` to `.env`; set `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a long random `JWT_SECRET`.
+3. Run the SQL in `supabase/schema.sql` once in the Supabase SQL Editor, then run `npm run dev` (or `npm start`). The API listens on port 5000 by default.
 4. Check `GET http://localhost:5000/api/health`.
 
 ## Run the React frontend
@@ -18,8 +18,8 @@ In a second terminal, run `cd frontend`, then `npm install`, then `npm run dev`.
 The simplest deployment serves the built React app and Express API from the same Node service, so the frontend calls the relative `/api` path and needs no production API URL.
 
 1. Push this repository to GitHub.
-2. Create a **Node Web Service** from the repository on your host (for example, Render). Use the repository root as the service root, `npm install` as the build command, `npm start` as the start command, and set `NODE_ENV=production`.
-3. Add `MONGODB_URI` using a MongoDB Atlas connection string and add a long random `JWT_SECRET`. Do not commit `.env`.
+2. Create a **Node Web Service** from the repository on your host (for example, Render). Use the repository root as the service root, `npm install && npm run build` as the build command, `npm start` as the start command, and set `NODE_ENV=production`.
+3. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server-side secret only), and a long random `JWT_SECRET`. Do not commit `.env` or expose the service role key in frontend code.
 4. Deploy. The service's public URL serves the frontend, while `/api/health` checks the API.
 
 The API allows the local Vite origin by default. If hosting the frontend separately, set `VITE_API_URL` to the backend URL ending in `/api` in the frontend host's **build environment**, and set backend `CLIENT_ORIGIN` to the exact frontend origin. Redeploy both services after changing these variables. Multiple comma-separated frontend origins are supported by `CLIENT_ORIGIN`.
@@ -37,7 +37,7 @@ The API allows the local Vite origin by default. If hosting the frontend separat
 | PUT | `/api/students/:id` | Admin | Replace editable student fields |
 | DELETE | `/api/students/:id` | Admin | Delete student |
 
-Send `Authorization: Bearer <token>` for protected routes. Public registration cannot assign the admin role. To create an admin for a local class project, register normally and change that user's `role` to `admin` in the trusted MongoDB database; never expose a public role-escalation endpoint.
+Send `Authorization: Bearer <token>` for protected routes. Public registration cannot assign the admin role. To create an admin for a class project, register normally and change that user's `role` to `admin` in Supabase Table Editor; never expose a public role-escalation endpoint.
 
 ## Middleware order
 
@@ -51,7 +51,7 @@ Send `Authorization: Bearer <token>` for protected routes. Public registration c
 4. `POST /api/students` with a student token returns 403.
 5. `GET /api/auth/profile` with a valid token returns the current user's safe profile.
 
-Promote a test user to admin in MongoDB, then verify admin student create/list/update/delete routes in Postman. Responses are JSON; common errors use 400, 401, 403, 404, and 409 status codes.
+Promote a test user to admin in Supabase, then verify admin student create/list/update/delete routes in Postman. Responses are JSON; common errors use 400, 401, 403, 404, and 409 status codes.
 
 ## Suggested frontend integration
 

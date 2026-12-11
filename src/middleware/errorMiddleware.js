@@ -7,6 +7,8 @@ function errorHandler(error, _req, res, _next) {
   let message = error.message || "Internal server error";
   let details = error.details;
   if (error.code === 11000) { status = 409; message = "A record with that value already exists"; }
+  if (error.code === "23505") { status = 409; message = "A record with that value already exists"; }
+  if (error.code === "23503") { status = 400; message = "Referenced account does not exist"; }
   if (error.name === "ValidationError") { status = 400; message = "Validation failed"; details = Object.values(error.errors).map((item) => item.message); }
   if (error.name === "CastError") { status = 400; message = "Invalid resource ID"; }
   if (status === 500) console.error(error);

@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const User = require("../models/User");
+const { databaseRequest } = require("../config/supabase");
 
 async function authenticate(req, _res, next) {
   try {
@@ -8,7 +8,7 @@ async function authenticate(req, _res, next) {
       return next(Object.assign(new Error("Authentication required"), { statusCode: 401 }));
     }
     const payload = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(payload.sub);
+    const [user] = await databaseRequest("users", { query: `id=eq.${encodeURIComponent(payload.sub)}&select=id,name,email,role&limit=1` });
     if (!user) return next(Object.assign(new Error("User no longer exists"), { statusCode: 401 }));
     req.user = user;
     next();
