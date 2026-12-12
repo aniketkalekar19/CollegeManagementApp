@@ -3,8 +3,32 @@ const { databaseRequest } = require("../config/supabase");
 
 async function listStudents(req, res, next) {
   try {
-    const ownerFilter = req.user.role === "admin" ? "" : `&email=eq.${encodeURIComponent(req.user.email)}`;
-    const students = await databaseRequest("students", { query: `select=*&order=created_at.desc${ownerFilter}` });
+    if (req.user.role === "admin") {
+      const [students, users] = await Promise.all([
+        databaseRequest("students", { query: "select=*&order=created_at.desc" }),
+        databaseRequest("users", { query: "select=id,name,email,role,created_at&order=created_at.desc" })
+      ]);
+      const usersByEmail = new Map(users.map((user) => [user.email.toLowerCase(), user]));
+      const linkedEmails = new Set();
+      const directoryRows = students.map((student) => {
+        const user = usersByEmail.get(student.email.toLowerCase());
+        if (!user) return student;
+        linkedEmails.add(user.email.toLowerCase());
+        return { ...student, account_id: user.id, account_role: user.role };
+      });
+      for (const user of users) {
+        if (linkedEmails.has(user.email.toLowerCase())) continue;
+        directoryRows.push({
+          id: `account:${user.id}`, account_id: user.id, account_role: user.role,
+          name: user.name, email: user.email, course: null, semester: null,
+          created_at: user.created_at, directory_only: true
+        });
+      }
+      directoryRows.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+      return res.json({ students: directoryRows });
+    }
+
+    const students = await databaseRequest("students", { query: `select=*&order=created_at.desc&email=eq.${encodeURIComponent(req.user.email)}` });
     res.json({ students });
   } catch (error) { next(error); }
 }

@@ -1,7 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const { randomUUID } = require("crypto");
 const { databaseRequest } = require("../config/supabase");
+const { createAccount } = require("../services/accountService");
 
 function createToken(user) {
   return jwt.sign({ sub: user.id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || "1d" });
@@ -9,14 +9,11 @@ function createToken(user) {
 
 async function register(req, res, next) {
   try {
-    const { name, email, password } = req.body;
-    if (typeof name !== "string" || !name.trim() || typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== "string" || password.length < 8) {
-      return res.status(400).json({ error: "Provide a name, valid email, and password of at least 8 characters" });
+    const { name, email, password, course, semester } = req.body;
+    if (typeof name !== "string" || !name.trim() || name.trim().length > 80 || typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== "string" || password.length < 8 || typeof course !== "string" || !course.trim() || course.trim().length > 100 || !Number.isInteger(Number(semester)) || Number(semester) < 1 || Number(semester) > 12) {
+      return res.status(400).json({ error: "Provide a name, valid email, password of at least 8 characters, course, and semester from 1 to 12" });
     }
-    const [user] = await databaseRequest("users", { method: "POST", body: {
-      id: randomUUID(), name: name.trim(), email: email.toLowerCase().trim(),
-      password_hash: await bcrypt.hash(password, 12), role: "student"
-    } });
+    const user = await createAccount({ name, email, password, role: "student", course, semester });
     res.status(201).json({ token: createToken(user), user });
   } catch (error) { next(error); }
 }
